@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home Price Predictor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏠 Home Price Predictor</h1>
+            <p class="subtitle">Predict your home's market value</p>
+        </header>
+
+        <main>
+            <form id="predictionForm" class="form-container">
+                <div class="form-group">
+                    <label for="area_sqr_ft">Area (Square Feet)</label>
+                    <input 
+                        type="number" 
+                        id="area_sqr_ft" 
+                        name="area_sqr_ft" 
+                        placeholder="Enter area in sq ft" 
+                        step="1"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="bedrooms">Bedrooms</label>
+                    <input 
+                        type="number" 
+                        id="bedrooms" 
+                        name="bedrooms" 
+                        placeholder="Number of bedrooms" 
+                        step="1"
+                        required
+                    >
+                </div>
+
+                <button type="submit" class="btn-predict">Predict Price</button>
+            </form>
+
+            <div id="resultContainer" class="result-container hidden">
+                <h2>Prediction Result</h2>
+                <div class="result-box">
+                    <p class="result-label">Estimated Home Price:</p>
+                    <p class="result-price" id="predictedPrice">-</p>
+                </div>
+                <button type="button" class="btn-reset" onclick="resetForm()">Make Another Prediction</button>
+            </div>
+
+            <div id="errorContainer" class="error-container hidden">
+                <p id="errorMessage"></p>
+            </div>
+        </main>
+
+        <footer>
+            <p>&copy; 2026 Home Price Predictor | Powered by Machine Learning</p>
+        </footer>
+    </div>
+
+    <script>
+        document.getElementById('predictionForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const button = this.querySelector('.btn-predict');
+            button.disabled = true;
+            button.classList.add('loading');
+            button.textContent = 'Predicting...';
+            
+            // Hide previous results/errors
+            document.getElementById('resultContainer').classList.add('hidden');
+            document.getElementById('errorContainer').classList.add('hidden');
+            
+            try {
+                const formData = {
+                    area_sqr_ft: document.getElementById('area_sqr_ft').value,
+                    bedrooms: document.getElementById('bedrooms').value
+                };
+                
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('predictedPrice').textContent = data.formatted_price;
+                    document.getElementById('resultContainer').classList.remove('hidden');
+                } else {
+                    showError(data.error || 'An error occurred during prediction');
+                }
+            } catch (error) {
+                showError('Failed to connect to the server. Please try again.');
+                console.error('Error:', error);
+            } finally {
+                button.disabled = false;
+                button.classList.remove('loading');
+                button.textContent = 'Predict Price';
+            }
+        });
+
+        function resetForm() {
+            document.getElementById('predictionForm').reset();
+            document.getElementById('resultContainer').classList.add('hidden');
+            document.getElementById('errorContainer').classList.add('hidden');
+            document.getElementById('area_sqr_ft').focus();
+        }
+
+        function showError(message) {
+            document.getElementById('errorMessage').textContent = message;
+            document.getElementById('errorContainer').classList.remove('hidden');
+        }
+
+        // Focus first input on page load
+        window.addEventListener('load', function() {
+            document.getElementById('area_sqr_ft').focus();
+        });
+    </script>
+</body>
+</html>
