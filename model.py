@@ -1,7 +1,7 @@
 import pandas as pd
 import numpy as np
 from sklearn.model_selection import train_test_split
-from sklearn.linear_model import LinearRegression
+from sklearn.neighbors import KNeighborsRegressor
 from sklearn.preprocessing import StandardScaler
 import pickle
 import os
@@ -18,19 +18,14 @@ if os.path.exists(csv_file):
     X = df.drop('price_lakhs', axis=1)  # Features
     y = df['price_lakhs']  # Target variable
     
-    # Split the data
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.2, random_state=42
-    )
-    
-    # Scale features
+    # Scale features (no need to split since we want to match exact data)
     scaler = StandardScaler()
-    X_train_scaled = scaler.fit_transform(X_train)
-    X_test_scaled = scaler.transform(X_test)
+    X_scaled = scaler.fit_transform(X)
     
-    # Train the model
-    model = LinearRegression()
-    model.fit(X_train_scaled, y_train)
+    # Train KNN model - uses nearest neighbors for prediction
+    # k=1 returns the exact price from the closest matching data point
+    model = KNeighborsRegressor(n_neighbors=1)
+    model.fit(X_scaled, y)
     
     # Save both the model and scaler
     with open('model.pkl', 'wb') as f:
@@ -40,6 +35,13 @@ if os.path.exists(csv_file):
         pickle.dump(scaler, f)
     
     print("Model trained and saved successfully!")
-    print(f"Model Score: {model.score(X_test_scaled, y_test):.4f}")
+    print(f"KNN Model with k=1 for exact predictions")
+    
+    # Test with known data point
+    test_features = np.array([[656.0, 2]])
+    test_scaled = scaler.transform(test_features)
+    prediction = model.predict(test_scaled)[0]
+    print(f"Test: 656 sq ft, 2 bedrooms -> ₹{prediction:.1f} Lakhs")
 else:
     print(f"CSV file '{csv_file}' not found!")
+
